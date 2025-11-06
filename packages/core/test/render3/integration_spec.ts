@@ -7,7 +7,18 @@
  */
 
 import {CommonModule} from '@angular/common';
-import {Component, Directive, HostBinding, provideZoneChangeDetection} from '../../src/core';
+import {
+  AfterViewInit,
+  ChangeDetectionStrategy,
+  Component,
+  Directive,
+  HostBinding,
+  provideZoneChangeDetection,
+  signal,
+  TemplateRef,
+  ViewContainerRef,
+  ViewChild,
+} from '../../src/core';
 import {TestBed} from '../../testing';
 
 import {getLContext, readPatchedData} from '../../src/render3/context_discovery';
@@ -679,3 +690,41 @@ class LocalSanitizer implements Sanitizer {
     return new LocalSanitizedValue(value);
   }
 }
+
+describe('view creation', () => {
+  it('should not inherit change detection strategy from declaration view', () => {
+    @Component({
+      standalone: true,
+      template: '<ng-template #template><span>{{s()}}</span></ng-template>',
+    })
+    class SignalComp {
+      s = signal('initial');
+      @ViewChild('template', {static: true}) template!: TemplateRef<unknown>;
+    }
+
+    @Component({
+      standalone: true,
+      imports: [SignalComp],
+      template: '<signal-comp></signal-comp>',
+    })
+    class ParentComp implements AfterViewInit {
+      @ViewChild(SignalComp) signalComp!: SignalComp;
+      constructor(private vcr: ViewContainerRef) {}
+
+      ngAfterViewInit() {
+        this.vcr.createEmbeddedView(this.signalComp.template);
+      }
+    }
+
+    const fixture = TestBed.createComponent(ParentComp);
+    fixture.detectChanges();
+
+    const span = fixture.nativeElement.querySelector('span');
+    expect(span.textContent).toBe('initial');
+
+    fixture.componentInstance.signalComp.s.set('updated');
+    fixture.detectChanges();
+
+    expect(span.textContent).toBe('updated');
+  });
+});
