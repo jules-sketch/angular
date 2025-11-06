@@ -87,6 +87,12 @@ describe('UrlTree', () => {
         expect(containsTree(t1, t2, exactMatchOptions)).toBe(true);
       });
 
+      it('should return true when queryParams contains array params in different order', () => {
+        const t1 = serializer.parse('/one/two?test=a&test=b&pages=5&pages=6');
+        const t2 = serializer.parse('/one/two?test=b&test=a&pages=6&pages=5');
+        expect(containsTree(t1, t2, exactMatchOptions)).toBe(true);
+      });
+
       it('should return false when queryParams contains array params but are not the same', () => {
         const t1 = serializer.parse('/one/two?test=a&test=b&pages=5&pages=6');
         const t2 = serializer.parse('/one/two?test=a&test=b&pages=5&pages=7');

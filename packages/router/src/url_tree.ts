@@ -92,7 +92,6 @@ export function containsTree(
 }
 
 function equalParams(container: Params, containee: Params): boolean {
-  // TODO: This does not handle array params correctly.
   return shallowEqual(container, containee);
 }
 
